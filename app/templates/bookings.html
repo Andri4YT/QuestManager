@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Бронирования — QuestManager</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <header class="header">
+        <div class="container header-content">
+            <h1>QuestManager</h1>
+            <nav>
+                <a href="{{ url_for('index') }}">Главная</a>
+                <a href="{{ url_for('quests') }}">Квесты</a>
+                <a href="{{ url_for('bookings') }}">Бронирования</a>
+                <a href="{{ url_for('schedule') }}">Расписание</a>
+                <a href="{{ url_for('operations') }}">Проведение квестов</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="page-heading">
+            <h2>Управление бронированиями</h2>
+            <p>Создание, просмотр и отмена записей на квесты</p>
+        </section>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="notice {{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <section class="panel">
+            <h2>Новое бронирование</h2>
+
+            {% if free_slots %}
+                <form method="POST" class="booking-form">
+                    <label>
+                        Свободный сеанс
+                        <select name="slot_id" required>
+                            <option value="">Выберите сеанс</option>
+                            {% for slot in free_slots %}
+                                <option value="{{ slot.id }}">
+                                    {{ slot.quest_name }} —
+                                    {{ slot.start_at|datetimeformat }} —
+                                    {{ "%.0f"|format(slot.base_price) }} ₽
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </label>
+
+                    <label>
+                        ФИО клиента
+                        <input type="text" name="full_name" required
+                               maxlength="150">
+                    </label>
+
+                    <label>
+                        Телефон
+                        <input type="tel" name="phone" required
+                               placeholder="79000000000" maxlength="30">
+                    </label>
+
+                    <label>
+                        Электронная почта
+                        <input type="email" name="email"
+                               placeholder="example@mail.com">
+                    </label>
+
+                    <label>
+                        Количество участников
+                        <input type="number" name="participants"
+                               min="1" value="4" required>
+                    </label>
+
+                    <label>
+                        Источник бронирования
+                        <select name="source" required>
+                            <option value="website">Сайт</option>
+                            <option value="phone">Телефон</option>
+                            <option value="onsite">На месте</option>
+                        </select>
+                    </label>
+
+                    <label>
+                        Оплата
+                        <select name="payment_method">
+                            <option value="">Не оплачено</option>
+                            <option value="cash">Наличные</option>
+                            <option value="card">Банковская карта</option>
+                            <option value="online">Онлайн</option>
+                        </select>
+                    </label>
+
+                    <button type="submit" class="primary-button">
+                        Создать бронирование
+                    </button>
+                </form>
+            {% else %}
+                <p class="empty">Нет доступных будущих сеансов.</p>
+            {% endif %}
+        </section>
+
+        <section class="panel">
+            <h2>Все бронирования</h2>
+
+            {% if bookings %}
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>№</th>
+                                <th>Клиент</th>
+                                <th>Телефон</th>
+                                <th>Квест</th>
+                                <th>Дата и время</th>
+                                <th>Участники</th>
+                                <th>Стоимость</th>
+                                <th>Статус</th>
+                                <th>Оплата</th>
+                                <th>Действие</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for booking in bookings %}
+                                <tr>
+                                    <td>{{ booking.id }}</td>
+                                    <td>{{ booking.customer_name }}</td>
+                                    <td>{{ booking.customer_phone }}</td>
+                                    <td>{{ booking.quest_name }}</td>
+                                    <td>{{ booking.start_at|datetimeformat }}</td>
+                                    <td>{{ booking.participants_count }}</td>
+                                    <td>{{ "%.0f"|format(booking.final_price) }} ₽</td>
+                                    <td>{{ booking.booking_status }}</td>
+                                    <td>{{ booking.payment_status }}</td>
+                                    <td>
+                                        {% if booking.booking_status in ('pending', 'confirmed') %}
+                                            {% if booking.payment_status == 'unpaid' %}
+                                                <form method="POST"
+                                                      action="{{ url_for('pay_booking', booking_id=booking.id) }}">
+                                                    <select name="payment_method" required>
+                                                        <option value="cash">Наличные</option>
+                                                        <option value="card">Карта</option>
+                                                        <option value="online">Онлайн</option>
+                                                    </select>
+                                                    <button class="primary-button" type="submit">
+                                                        Принять оплату
+                                                    </button>
+                                                </form>
+                                            {% endif %}
+
+                                            {% if booking.started_at is not defined or not booking.started_at %}
+                                                <form method="POST"
+                                                      action="{{ url_for('cancel_booking', booking_id=booking.id) }}"
+                                                      onsubmit="return confirm('Отменить бронирование?')">
+                                                    <button class="cancel-button" type="submit">
+                                                        Отменить
+                                                    </button>
+                                                </form>
+                                            {% endif %}
+                                        {% else %}
+                                            —
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="empty">Бронирований пока нет.</p>
+            {% endif %}
+        </section>
+    </main>
+</body>
+</html>

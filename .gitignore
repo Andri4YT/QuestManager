@@ -1,0 +1,10 @@
+﻿.venv/
+__pycache__/
+*.py[cod]
+*.bak
+*.db
+*.sqlite
+*.sqlite3
+java/out/
+.vscode/
+.idea/

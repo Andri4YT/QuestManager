@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Управление квестами</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <header class="header">
+        <div class="container header-content">
+            <h1>QuestManager</h1>
+            <nav>
+                <a href="{{ url_for('index') }}">Главная</a>
+                <a href="{{ url_for('quests') }}">Квесты</a>
+                <a href="{{ url_for('bookings') }}">Бронирования</a>
+                <a href="{{ url_for('schedule') }}">Расписание</a>
+                <a href="{{ url_for('operations') }}">Проведение квестов</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="page-heading">
+            <h2>Панель управления</h2>
+            <p>Общая информация о работе квест-компании</p>
+        </section>
+
+        <section class="stats">
+            <div class="stat-card">
+                <span>Активные квесты</span>
+                <strong>{{ stats.quests }}</strong>
+            </div>
+            <div class="stat-card">
+                <span>Сотрудники</span>
+                <strong>{{ stats.employees }}</strong>
+            </div>
+            <div class="stat-card">
+                <span>Активные бронирования</span>
+                <strong>{{ stats.bookings }}</strong>
+            </div>
+            <div class="stat-card">
+                <span>Клиенты</span>
+                <strong>{{ stats.customers }}</strong>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>Ближайшие сеансы</h2>
+
+            {% if upcoming_slots %}
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Дата и время</th>
+                                <th>Квест</th>
+                                <th>Статус</th>
+                                <th>Клиент</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for slot in upcoming_slots %}
+                                <tr>
+                                    <td>{{ slot.start_at|datetimeformat }}</td>
+                                    <td>{{ slot.quest_name }}</td>
+                                    <td>
+                                        {% if slot.booking_id %}
+                                            <span class="status booked">Забронирован</span>
+                                        {% else %}
+                                            <span class="status free">Свободен</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ slot.customer_name or "—" }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="empty">Ближайших сеансов пока нет.</p>
+            {% endif %}
+        </section>
+
+        <section class="panel">
+            <h2>Последние бронирования</h2>
+
+            {% if recent_bookings %}
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Клиент</th>
+                                <th>Квест</th>
+                                <th>Дата сеанса</th>
+                                <th>Участники</th>
+                                <th>Стоимость</th>
+                                <th>Оплата</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for booking in recent_bookings %}
+                                <tr>
+                                    <td>{{ booking.customer_name }}</td>
+                                    <td>{{ booking.quest_name }}</td>
+                                    <td>{{ booking.start_at|datetimeformat }}</td>
+                                    <td>{{ booking.participants_count }}</td>
+                                    <td>{{ "%.0f"|format(booking.final_price) }} ₽</td>
+                                    <td>{{ booking.payment_status }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="empty">Бронирований пока нет.</p>
+            {% endif %}
+        </section>
+    </main>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Проведение квестов — QuestManager</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .operation-card { background: white; padding: 20px; margin-bottom: 16px; border-radius: 12px; box-shadow: 0 3px 12px rgba(20,35,60,.06); }
+        .operator-list { display: flex; flex-wrap: wrap; gap: 14px; margin: 14px 0; }
+        .operator-list label { display: flex; gap: 6px; align-items: center; }
+        .operation-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+        .operation-card p { margin: 7px 0; }
+        .secondary-button { border: 0; border-radius: 7px; padding: 12px 18px; cursor: pointer; background: #e8edf5; color: #263b65; }
+        .success-button { border: 0; border-radius: 7px; padding: 12px 18px; cursor: pointer; background: #187844; color: white; }
+        .history { color: #687386; }
+    </style>
+</head>
+<body>
+<header class="header">
+    <div class="container header-content">
+        <h1>QuestManager</h1>
+        <nav>
+            <a href="{{ url_for('index') }}">Главная</a>
+            <a href="{{ url_for('quests') }}">Квесты</a>
+            <a href="{{ url_for('bookings') }}">Бронирования</a>
+            <a href="{{ url_for('schedule') }}">Расписание</a>
+            <a href="{{ url_for('operations') }}">Проведение квестов</a>
+        </nav>
+    </div>
+</header>
+
+<main class="container">
+    <section class="page-heading">
+        <h2>Проведение квестов</h2>
+        <p>Назначение операторов, фиксация начала и завершения игр.</p>
+    </section>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="notice {{ category }}">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <section class="panel">
+        <h2>Предстоящие и текущие игры</h2>
+        {% if active_bookings %}
+            {% for booking in active_bookings %}
+                <article class="operation-card">
+                    <h3>{{ booking.quest_name }} — бронирование №{{ booking.id }}</h3>
+                    <p><strong>Клиент:</strong> {{ booking.customer_name }}</p>
+                    <p><strong>Время сеанса:</strong> {{ booking.start_at|datetimeformat }}</p>
+                    <p><strong>Участников:</strong> {{ booking.participants_count }}</p>
+                    <p><strong>Операторы:</strong> {{ booking.operator_names or 'Не назначены' }}</p>
+                    <p><strong>Оплата:</strong> {{ booking.payment_status }}</p>
+
+                    {% if not booking.started_at %}
+                        <form method="POST" action="{{ url_for('assign_operators', booking_id=booking.id) }}">
+                            <strong>Назначить операторов:</strong>
+                            <div class="operator-list">
+                                {% for employee in employees %}
+                                    <label>
+                                        <input type="checkbox" name="employee_ids" value="{{ employee.id }}"
+                                            {% if booking.operator_names and employee.full_name in booking.operator_names %}checked{% endif %}>
+                                        {{ employee.full_name }}
+                                    </label>
+                                {% endfor %}
+                            </div>
+                            <button class="secondary-button" type="submit">Сохранить назначение</button>
+                        </form>
+                        <div class="operation-actions">
+                            <form method="POST" action="{{ url_for('start_quest', booking_id=booking.id) }}">
+                                <button class="primary-button" type="submit">Начать квест</button>
+                            </form>
+                        </div>
+                    {% else %}
+                        <p><strong>Начало игры:</strong> {{ booking.started_at|datetimeformat }}</p>
+                        <form method="POST" action="{{ url_for('complete_quest', booking_id=booking.id) }}"
+                              onsubmit="return confirm('Подтвердить завершение квеста?')">
+                            <button class="success-button" type="submit">Завершить квест</button>
+                        </form>
+                    {% endif %}
+                </article>
+            {% endfor %}
+        {% else %}
+            <p class="empty">Сейчас нет активных бронирований.</p>
+        {% endif %}
+    </section>
+
+    <section class="panel">
+        <h2>История завершённых игр</h2>
+        {% if completed_bookings %}
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>№</th><th>Квест</th><th>Клиент</th>
+                            <th>Плановое время</th><th>Начало</th>
+                            <th>Завершение</th><th>Продолжительность</th>
+                            <th>Операторы</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for booking in completed_bookings %}
+                            <tr>
+                                <td>{{ booking.id }}</td>
+                                <td>{{ booking.quest_name }}</td>
+                                <td>{{ booking.customer_name }}</td>
+                                <td>{{ booking.start_at|datetimeformat }}</td>
+                                <td>{{ booking.started_at|datetimeformat }}</td>
+                                <td>{{ booking.completed_at|datetimeformat }}</td>
+                                <td>{{ booking.actual_duration_minutes }} мин.</td>
+                                <td>{{ booking.operator_names or 'Не указаны' }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="empty">Завершённых игр пока нет.</p>
+        {% endif %}
+    </section>
+</main>
+</body>
+</html>
