@@ -1,0 +1,99 @@
+erDiagram
+    ROLES ||--o{ EMPLOYEES : "назначает роль"
+    CUSTOMERS ||--o{ BOOKINGS : "оформляет"
+    TIME_SLOTS ||--o{ BOOKINGS : "используется в"
+    QUESTS ||--o{ TIME_SLOTS : "имеет"
+    QUESTS ||--o{ QUEST_SCHEDULES : "использует"
+    SCHEDULE_TEMPLATES ||--o{ QUEST_SCHEDULES : "задаёт параметры"
+    BOOKINGS ||--o{ PAYMENTS : "оплачивается"
+    BOOKINGS ||--o{ BOOKING_OPERATORS : "назначает"
+    EMPLOYEES ||--o{ BOOKING_OPERATORS : "участвует"
+
+    ROLES {
+        INTEGER id PK
+        TEXT name
+    }
+
+    EMPLOYEES {
+        INTEGER id PK
+        TEXT full_name
+        TEXT phone
+        INTEGER role_id FK
+        INTEGER is_active
+    }
+
+    CUSTOMERS {
+        INTEGER id PK
+        TEXT full_name
+        TEXT phone
+        TEXT email
+    }
+
+    QUESTS {
+        INTEGER id PK
+        TEXT name
+        TEXT description
+        INTEGER duration_minutes
+        REAL base_price
+        INTEGER is_active
+    }
+
+    SCHEDULE_TEMPLATES {
+        INTEGER id PK
+        TEXT name
+        TEXT start_time
+        TEXT end_time
+        INTEGER interval_minutes
+    }
+
+    QUEST_SCHEDULES {
+        INTEGER id PK
+        INTEGER quest_id FK
+        INTEGER template_id FK
+        INTEGER weekday
+        TEXT start_time_override
+        TEXT end_time_override
+        INTEGER interval_override
+        TEXT valid_from
+        TEXT valid_until
+    }
+
+    TIME_SLOTS {
+        INTEGER id PK
+        INTEGER quest_id FK
+        TEXT start_at
+        TEXT end_at
+        INTEGER is_active
+    }
+
+    BOOKINGS {
+        INTEGER id PK
+        INTEGER slot_id FK
+        INTEGER customer_id FK
+        INTEGER participants_count
+        TEXT booking_source
+        REAL base_price
+        REAL final_price
+        TEXT discount_reason
+        TEXT booking_status
+        TEXT payment_status
+        TEXT comment
+        INTEGER actual_duration_minutes
+        TEXT completed_at
+        TEXT created_at
+        TEXT started_at
+    }
+
+    PAYMENTS {
+        INTEGER id PK
+        INTEGER booking_id FK
+        REAL amount
+        TEXT payment_method
+        TEXT paid_at
+    }
+
+    BOOKING_OPERATORS {
+        INTEGER booking_id PK, FK
+        INTEGER employee_id PK, FK
+        TEXT assigned_at
+    }
